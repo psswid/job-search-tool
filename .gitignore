@@ -1,0 +1,27 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Runtime outputs (personal data)
+seen_offers.json
+matched_offers.csv
+top_matches.csv
+discovery_run.log
+*.log
+
+# Personal planning notes
+2026-*.md
+job-applications-tracker.md
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
