@@ -209,6 +209,48 @@ def _classify_lane(score: int, is_hard_reject: bool, fit: dict[str, bool]) -> st
     return "C-selective"
 
 
+def _score_mid_php_bridge(
+    offer: JobOffer, fit: dict[str, bool]
+) -> tuple[int, list[str]]:
+    """
+    Bonus for mid-level PHP/Laravel/Symfony offers with adequate salary.
+
+    A mid PHP developer asking 16k+ PLN/month is a legitimate hire target.
+    Without this bonus these offers land at C-selective (59); the bonus pushes
+    them into B-expand so they surface for review.
+    """
+    if (offer.seniority or "").lower() != "mid":
+        return 0, []
+    if not fit["has_primary"]:
+        return 0, []
+    sal = offer.salary_min
+    if sal is None:
+        return 0, []
+    unit = (offer.salary_unit or "month").lower()
+    if unit != "month":
+        return 0, []
+    if sal >= config.MID_PHP_MIN_SALARY:
+        pts = config.MID_PHP_BRIDGE_BONUS
+        return pts, [f"mid-php-bridge-salary(+{pts})"]
+    return 0, []
+
+
+def _score_symfony_php_combo(offer: JobOffer) -> tuple[int, list[str]]:
+    """
+    Small bonus when both 'symfony' and 'php' appear explicitly in technologies.
+
+    A Symfony-only senior caps at B-expand by design (reduced weight).
+    But when the candidate also lists plain PHP, it signals a proper PHP backend
+    developer — not a framework specialist — and the offer should be able to
+    clear the A-core threshold on an otherwise strong profile.
+    """
+    tech_lower = {t.lower() for t in offer.technologies}
+    if "symfony" in tech_lower and "php" in tech_lower:
+        pts = config.SYMFONY_PHP_COMBO_BONUS
+        return pts, [f"tech:symfony-php-combo(+{pts})"]
+    return 0, []
+
+
 def score_offer(offer: JobOffer) -> JobOffer:
     """Score and classify a JobOffer. Returns updated offer (mutated in place)."""
     reasons: list[str] = []
@@ -237,6 +279,14 @@ def score_offer(offer: JobOffer) -> JobOffer:
     rejection_flags = _check_rejections(offer)
     hard_reject = _is_hard_reject(offer, rejection_flags)
     fit = _derive_fit_flags(offer)
+
+    pts, r = _score_mid_php_bridge(offer, fit)
+    total += pts
+    reasons.extend(r)
+
+    pts, r = _score_symfony_php_combo(offer)
+    total += pts
+    reasons.extend(r)
 
     offer.match_score = total
     offer.match_reasons = reasons

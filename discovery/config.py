@@ -5,7 +5,10 @@
 TECH_POSITIVE: list[tuple[str, int]] = [
     ("php", 15),
     ("laravel", 15),
-    ("symfony", 12),  # promoted from rescue-only to explicit positive
+    (
+        "symfony",
+        8,
+    ),  # positive but scored lower than Laravel — symfony-only senior roles cap at B-expand
     ("backend", 10),
     ("fullstack", 8),
     ("rest api", 8),
@@ -60,7 +63,7 @@ FRONTEND_DOMINANCE_SIGNALS: list[str] = [
 TITLE_POSITIVE: list[tuple[str, int]] = [
     ("senior php developer", 20),
     ("senior laravel developer", 20),
-    ("senior symfony developer", 20),
+    ("senior symfony developer", 15),  # lower than php/laravel equivalents
     ("senior backend developer", 18),
     ("senior fullstack developer", 15),
     ("senior software engineer", 12),
@@ -69,7 +72,7 @@ TITLE_POSITIVE: list[tuple[str, int]] = [
     ("fullstack engineer", 10),
     ("php developer", 10),
     ("laravel developer", 10),
-    ("symfony developer", 10),
+    ("symfony developer", 8),  # lower than laravel/php equivalents
     ("backend developer", 8),
 ]
 
@@ -154,6 +157,12 @@ SALARY_HOURLY_GOOD_MIN = 145
 SALARY_HOURLY_BRIDGE_MIN = 100
 SALARY_HOURLY_RESCUE_MIN = 75
 
+# --- Mid-level PHP bridge bonus ---
+# When seniority=mid AND primary stack present AND salary_min >= this threshold,
+# award a bonus to surface these offers in B-expand rather than C-selective.
+MID_PHP_MIN_SALARY = 16_000  # PLN/month — matches SALARY_BRIDGE_MIN
+MID_PHP_BRIDGE_BONUS = 8  # enough to push a standard mid-PHP offer from C → B-expand
+
 # --- Seniority scoring ---
 SENIORITY_SCORES: dict[str, int] = {
     "senior": 10,
@@ -161,6 +170,12 @@ SENIORITY_SCORES: dict[str, int] = {
     "junior": -15,
     "unknown": 0,
 }
+
+# --- Combo bonuses ---
+# Symfony + PHP together in tech signals a proper PHP dev, not just a Symfony specialist
+SYMFONY_PHP_COMBO_BONUS = (
+    2  # small nudge — enough to reach A-core from a strong 78-pt offer
+)
 
 # --- Score bands and lane classification ---
 SCORE_BAND_A = 80  # 80–100 → A-core strong match

@@ -21,6 +21,7 @@ from job_search.discovery import config
 from job_search.discovery.history import load_seen, save_seen, is_seen, mark_seen
 from job_search.discovery.schema import JobOffer
 from job_search.discovery.exporter import export
+from job_search.discovery.deduplication import deduplicate
 from job_search.scoring.engine import score_offer
 from job_search.discovery.adapters.justjoin import JustJoinAdapter
 from job_search.discovery.adapters.nofluffjobs import NoFluffJobsAdapter
@@ -58,6 +59,9 @@ def run() -> None:
     if not raw_offers:
         logger.warning("No offers fetched — aborting export")
         return
+
+    # Deduplicate across sources (same company+title or same company+salary)
+    raw_offers = deduplicate(raw_offers)
 
     # Mark seen / new
     for offer in raw_offers:

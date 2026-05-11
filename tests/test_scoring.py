@@ -158,12 +158,102 @@ def test_hourly_offer_not_scored_as_below_rescue():
 
 
 def test_symfony_backend_can_reach_a_core():
+    # Symfony WITH php in tech still reaches A-core
     offer = _make_offer(
         title="Senior Symfony Developer",
         technologies=["symfony", "php", "postgresql", "docker"],
     )
     result = score_offer(offer)
     assert result.matched_lane == "A-core"
+
+
+def test_symfony_only_senior_lands_in_b_expand():
+    """Symfony-only senior (no php/laravel in tech) scores lower — B-expand, not A-core."""
+    offer = _make_offer(
+        title="Senior Symfony Developer",
+        technologies=["symfony", "postgresql", "docker"],
+        salary_min=22000,
+        salary_max=26000,
+    )
+    result = score_offer(offer)
+    assert result.matched_lane == "B-expand"
+    assert result.match_score < 80
+
+
+def test_symfony_scores_lower_than_laravel_equivalent():
+    """Symfony-only senior scores lower than an identical Laravel senior."""
+    symfony_offer = _make_offer(
+        title="Senior Symfony Developer",
+        technologies=["symfony", "postgresql", "docker"],
+    )
+    laravel_offer = _make_offer(
+        title="Senior Laravel Developer",
+        technologies=["laravel", "postgresql", "docker"],
+    )
+    assert (
+        score_offer(symfony_offer).match_score < score_offer(laravel_offer).match_score
+    )
+
+
+# --- Mid PHP bridge bonus ---
+
+
+def test_mid_php_bridge_salary_lands_in_b_expand():
+    """Mid PHP developer with 16k+ salary should surface in B-expand."""
+    offer = _make_offer(
+        title="PHP Developer",
+        seniority="mid",
+        technologies=["php", "laravel", "mysql"],
+        salary_min=16000,
+        salary_max=20000,
+        salary_unit="month",
+    )
+    result = score_offer(offer)
+    assert result.matched_lane == "B-expand"
+    assert any("mid-php-bridge" in r for r in result.match_reasons)
+
+
+def test_mid_php_below_bridge_stays_c_selective():
+    """Mid PHP with salary below 16k gets no bonus — stays C-selective."""
+    offer = _make_offer(
+        title="PHP Developer",
+        seniority="mid",
+        technologies=["php", "laravel", "mysql"],
+        salary_min=14000,
+        salary_max=15000,
+        salary_unit="month",
+    )
+    result = score_offer(offer)
+    assert result.matched_lane == "C-selective"
+    assert not any("mid-php-bridge" in r for r in result.match_reasons)
+
+
+def test_mid_php_no_salary_no_bridge_bonus():
+    """Mid PHP with unknown salary does not get the bridge bonus."""
+    offer = _make_offer(
+        title="PHP Developer",
+        seniority="mid",
+        technologies=["php", "laravel"],
+        salary_min=None,
+        salary_max=None,
+        salary_raw="",
+    )
+    result = score_offer(offer)
+    assert not any("mid-php-bridge" in r for r in result.match_reasons)
+
+
+def test_mid_bridge_bonus_not_applied_to_non_primary_stack():
+    """The mid bridge bonus only applies to PHP/Laravel/Symfony, not Node.js."""
+    offer = _make_offer(
+        title="Node.js Developer",
+        seniority="mid",
+        technologies=["node.js", "postgresql"],
+        salary_min=16000,
+        salary_max=20000,
+        salary_unit="month",
+    )
+    result = score_offer(offer)
+    assert not any("mid-php-bridge" in r for r in result.match_reasons)
 
 
 def test_nodejs_role_capped_at_b_expand_with_backend_ownership():
