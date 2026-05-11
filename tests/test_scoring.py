@@ -304,3 +304,80 @@ def test_php_laravel_senior_remote_target_salary_is_a_core():
     )
     result = score_offer(offer)
     assert result.matched_lane == "A-core"
+
+
+# --- Principal seniority rejection ---
+
+
+def test_principal_title_is_rejected():
+    """'Principal Backend Engineer' is beyond current level — hard reject."""
+    offer = _make_offer(
+        title="Principal Backend Engineer",
+        technologies=["php", "laravel", "postgresql"],
+    )
+    result = score_offer(offer)
+    assert result.matched_lane == "Reject"
+
+
+def test_principal_seniority_field_is_rejected():
+    """seniority='principal' alone triggers rejection even without the word in title."""
+    offer = _make_offer(
+        title="Backend Engineer",
+        seniority="principal",
+        technologies=["php", "laravel"],
+    )
+    result = score_offer(offer)
+    assert result.matched_lane == "Reject"
+
+
+def test_staff_engineer_title_is_rejected():
+    """'Staff Engineer' is also above current level — hard reject."""
+    offer = _make_offer(
+        title="Staff Engineer",
+        technologies=["php", "laravel"],
+    )
+    result = score_offer(offer)
+    assert result.matched_lane == "Reject"
+
+
+# --- Golang primary stack rejection ---
+
+
+def test_golang_title_no_php_is_rejected():
+    """'Senior Backend Engineer (Golang)' with no PHP/Laravel in tech → reject."""
+    offer = _make_offer(
+        title="Senior Backend Engineer (Golang, Order)",
+        technologies=["golang", "postgresql", "docker"],
+    )
+    result = score_offer(offer)
+    assert result.matched_lane == "Reject"
+
+
+def test_golang_tech_only_no_php_is_rejected():
+    """Golang in tech list only, no PHP/Laravel/Symfony → reject."""
+    offer = _make_offer(
+        title="Senior Software Engineer II",
+        technologies=["golang", "postgresql", "redis"],
+    )
+    result = score_offer(offer)
+    assert result.matched_lane == "Reject"
+
+
+def test_golang_with_php_is_not_rejected():
+    """Polyglot offer with both Golang and PHP passes through (rare but valid)."""
+    offer = _make_offer(
+        title="Senior Backend Engineer",
+        technologies=["golang", "php", "laravel", "postgresql"],
+    )
+    result = score_offer(offer)
+    assert result.matched_lane != "Reject"
+
+
+def test_senior_php_not_affected_by_golang_rules():
+    """Normal PHP/Laravel senior offer is unaffected by Golang rejection logic."""
+    offer = _make_offer(
+        title="Senior PHP Developer",
+        technologies=["php", "laravel", "mysql"],
+    )
+    result = score_offer(offer)
+    assert result.matched_lane == "A-core"

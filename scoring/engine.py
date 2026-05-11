@@ -140,6 +140,36 @@ def _is_php_cms_only(offer: JobOffer) -> bool:
     return not has_quality
 
 
+def _is_principal_role(offer: JobOffer) -> bool:
+    """Hard reject Principal/Staff/Distinguished roles — beyond current seniority level."""
+    title_lower = offer.title.lower()
+    seniority_lower = (offer.seniority or "").lower()
+    if seniority_lower == "principal":
+        return True
+    return any(sig in title_lower for sig in config.PRINCIPAL_SENIORITY_SIGNALS)
+
+
+def _is_golang_primary(offer: JobOffer) -> bool:
+    """Hard reject offers where Go/Golang is the primary stack with no PHP/Laravel/Symfony.
+
+    A Golang title (e.g. 'Senior Backend Engineer (Golang)') or Golang as the only
+    backend tech is useless without Go skills. Exception: polyglot roles that also
+    list PHP/Laravel/Symfony are allowed through.
+    """
+    title_lower = offer.title.lower()
+    tech_lower = {t.lower() for t in offer.technologies}
+
+    golang_in_title = any(sig in title_lower for sig in config.GOLANG_TITLE_SIGNALS)
+    golang_in_tech = any(sig in tech_lower for sig in config.GOLANG_TECH_SIGNALS)
+
+    if not golang_in_title and not golang_in_tech:
+        return False
+
+    # Allow through if any rescue signal (PHP/Laravel/Symfony) is present
+    has_rescue = any(sig in tech_lower for sig in config.GOLANG_RESCUE_SIGNALS)
+    return not has_rescue
+
+
 def _is_hard_reject(offer: JobOffer, rejection_flags: list[str]) -> bool:
     """Title-based hard reject: frontend title with no backend signal, or PHP CMS-only."""
     title_lower = offer.title.lower()
@@ -152,6 +182,12 @@ def _is_hard_reject(offer: JobOffer, rejection_flags: list[str]) -> bool:
                 return True
 
     if _is_php_cms_only(offer):
+        return True
+
+    if _is_principal_role(offer):
+        return True
+
+    if _is_golang_primary(offer):
         return True
 
     return False

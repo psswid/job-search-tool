@@ -122,6 +122,28 @@ TITLE_REJECT_FRAGMENTS: list[str] = [
     "ml engineer",
 ]
 
+# --- Principal seniority rejection ---
+# Principal/Staff/Distinguished roles require org leadership experience beyond current level
+PRINCIPAL_SENIORITY_SIGNALS: list[str] = [
+    "principal",
+    "staff engineer",
+    "distinguished engineer",
+]
+
+# --- Golang primary stack rejection ---
+# Go/Golang is not in the skill set — reject offers where it is the primary/only backend tech
+# Exception: if PHP/Laravel/Symfony are also present, the offer may still be worth reviewing
+GOLANG_TITLE_SIGNALS: list[str] = [
+    "golang",
+    "go developer",
+    "go engineer",
+    "go backend",
+]
+# Tech badge signals — matched against technologies list
+GOLANG_TECH_SIGNALS: list[str] = ["golang", "go"]
+# If any of these appear alongside Go, the offer is NOT golang-primary (could be polyglot)
+GOLANG_RESCUE_SIGNALS: list[str] = ["php", "laravel", "symfony"]
+
 # --- Location scoring ---
 LOCATION_SCORES: dict[str, int] = {
     "remote": 10,
